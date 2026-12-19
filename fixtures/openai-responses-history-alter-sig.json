@@ -1,0 +1,80 @@
+{
+  "synthetic": true,
+  "provider": "openai-responses",
+  "variant": "alter-sig",
+  "turn1": {
+    "items": [
+      {
+        "id": "rs_synth_001",
+        "type": "reasoning",
+        "encrypted_content": "syn_enc_OPENAI_001",
+        "summary": [
+          {
+            "type": "summary_text",
+            "text": "Synthetic reasoning summary"
+          }
+        ]
+      },
+      {
+        "id": "fc_synth_001",
+        "type": "function_call",
+        "call_id": "call_synth_001",
+        "name": "lookup_weather",
+        "arguments": "{\"city\":\"London\",\"note\":\"می‌خواهم 🔍\"}"
+      },
+      {
+        "id": "msg_synth_001",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "می‌خواهم forecast ready ✅"
+          }
+        ]
+      }
+    ]
+  },
+  "turn2Request": {
+    "input": [
+      {
+        "role": "user",
+        "content": "Check weather in London."
+      },
+      {
+        "id": "rs_synth_001",
+        "type": "reasoning",
+        "encrypted_content": "syn_enc_OPENAI_TAMPERED",
+        "summary": [
+          {
+            "type": "summary_text",
+            "text": "Synthetic reasoning summary"
+          }
+        ]
+      },
+      {
+        "id": "fc_synth_001",
+        "type": "function_call",
+        "call_id": "call_synth_001",
+        "name": "lookup_weather",
+        "arguments": "{\"city\":\"London\",\"note\":\"می‌خواهم 🔍\"}"
+      },
+      {
+        "id": "msg_synth_001",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "می‌خواهم forecast ready ✅"
+          }
+        ]
+      },
+      {
+        "type": "function_call_output",
+        "call_id": "call_synth_001",
+        "output": "14C cloudy"
+      }
+    ]
+  }
+}

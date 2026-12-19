@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite streamabi when using it in your work."
+title: "streamabi"
+type: software
+version: "0.1.0"
+authors:
+  - family-names: Estavi
+    given-names: Sina
+    website: "https://sinaestavi.com"
+repository-code: "https://github.com/SinaEstavi/streamabi"
+license: MIT

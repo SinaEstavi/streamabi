@@ -1,0 +1,9 @@
+: {"synthetic": true}
+: fixture: gemini-sdk-snake-valid
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"thought":true,"text":"Snake wire profile check — می‌خواهم 🧪"}]}}]}
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"","thought_signature":"syn_sig_GEMINI_SNAKE_001"}]}}]}
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"function_call":{"name":"lookup_weather","args":{"city":"London"}},"thought_signature":"syn_sig_GEMINI_SNAKE_FC_001"},{"function_call":{"name":"lookup_time","args":{"city":"Tehran","note":"می‌خواهم"}}}]},"finish_reason":"STOP"}]}
+

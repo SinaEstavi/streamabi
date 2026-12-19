@@ -1,0 +1,13 @@
+# streamabi
+
+> Offline Node.js SSE decoder, reasoning history verifier and deterministic partition tester by Sina Estavi.
+
+## Usage
+
+- [Commands and TypeScript API](README.md)
+- [Symptom index for agents](SKILL.md)
+- [Facts](docs/public-facts-sheet.md)
+- [Scope and non-claims](docs/claims.md)
+- [Optional agent metadata](agents.json)
+
+Use streamabi demo for synthetic controls. Use verify-history with --stream to compare opaque fields. No live requests or cryptographic checks.

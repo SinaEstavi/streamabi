@@ -1,0 +1,76 @@
+{
+  "synthetic": true,
+  "provider": "anthropic",
+  "variant": "alter-sig",
+  "turn1": {
+    "blocks": [
+      {
+        "type": "thinking",
+        "thinking": "Step 1: check weather — می‌خواهم بررسی کنم 🔍",
+        "signature": "syn_sig_ANTHROPIC_001"
+      },
+      {
+        "type": "redacted_thinking",
+        "data": "syn_enc_ANTHROPIC_001"
+      },
+      {
+        "type": "text",
+        "text": "Checking London forecast: می‌خواهم نتیجه را بیاورم 🌤️"
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_synth_001",
+        "name": "lookup_weather",
+        "input": {
+          "city": "London",
+          "note": "می‌خواهم"
+        }
+      }
+    ]
+  },
+  "turn2Request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Check weather in London."
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Step 1: check weather — می‌خواهم بررسی کنم 🔍",
+            "signature": "syn_sig_ANTHROPIC_TAMPERED"
+          },
+          {
+            "type": "redacted_thinking",
+            "data": "syn_enc_ANTHROPIC_001"
+          },
+          {
+            "type": "text",
+            "text": "Checking London forecast: می‌خواهم نتیجه را بیاورم 🌤️"
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_synth_001",
+            "name": "lookup_weather",
+            "input": {
+              "city": "London",
+              "note": "می‌خواهم"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "toolu_synth_001",
+            "content": "14C cloudy"
+          }
+        ]
+      }
+    ]
+  }
+}

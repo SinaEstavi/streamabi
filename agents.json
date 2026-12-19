@@ -1,0 +1,13 @@
+{
+  "name": "streamabi",
+  "version": "0.1.0",
+  "optional": true,
+  "description": "Optional discovery metadata for offline SSE, reasoning replay and chunk checks.",
+  "entrypoint": "streamabi",
+  "commands": ["verify-sse", "verify-history", "fuzz", "demo"],
+  "instructions": "SKILL.md",
+  "documentation": "README.md",
+  "network": false,
+  "syntheticFixturesOnly": true,
+  "payloadOutputDefault": false
+}

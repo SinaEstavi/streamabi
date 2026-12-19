@@ -1,0 +1,98 @@
+{
+  "synthetic": true,
+  "provider": "gemini-rest",
+  "variant": "drop-sig",
+  "turn1": {
+    "parts": [
+      {
+        "thought": true,
+        "text": "Plan parallel lookups — می‌خواهم 🔍"
+      },
+      {
+        "text": "",
+        "thoughtSignature": "syn_sig_GEMINI_REST_001"
+      },
+      {
+        "functionCall": {
+          "name": "lookup_weather",
+          "args": {
+            "city": "London"
+          }
+        },
+        "thoughtSignature": "syn_sig_GEMINI_REST_FC_001"
+      },
+      {
+        "functionCall": {
+          "name": "lookup_time",
+          "args": {
+            "city": "Tehran",
+            "note": "می‌خواهم"
+          }
+        }
+      }
+    ]
+  },
+  "turn2Request": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Check weather in London and time in Tehran."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "thought": true,
+            "text": "Plan parallel lookups — می‌خواهم 🔍"
+          },
+          {
+            "text": "",
+            "thoughtSignature": "syn_sig_GEMINI_REST_001"
+          },
+          {
+            "functionCall": {
+              "name": "lookup_weather",
+              "args": {
+                "city": "London"
+              }
+            }
+          },
+          {
+            "functionCall": {
+              "name": "lookup_time",
+              "args": {
+                "city": "Tehran",
+                "note": "می‌خواهم"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "functionResponse": {
+              "name": "lookup_weather",
+              "response": {
+                "tempC": 14
+              }
+            }
+          },
+          {
+            "functionResponse": {
+              "name": "lookup_time",
+              "response": {
+                "time": "20:30"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

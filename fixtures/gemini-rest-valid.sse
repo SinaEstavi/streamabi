@@ -1,0 +1,9 @@
+: {"synthetic": true}
+: fixture: gemini-rest-valid
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"thought":true,"text":"Plan parallel lookups — می‌خواهم 🔍"}]}}]}
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"","thoughtSignature":"syn_sig_GEMINI_REST_001"}]}}]}
+
+data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"functionCall":{"name":"lookup_weather","args":{"city":"London"}},"thoughtSignature":"syn_sig_GEMINI_REST_FC_001"},{"functionCall":{"name":"lookup_time","args":{"city":"Tehran","note":"می‌خواهم"}}}]},"finishReason":"STOP"}]}
+

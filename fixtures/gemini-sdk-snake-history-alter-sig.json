@@ -1,0 +1,99 @@
+{
+  "synthetic": true,
+  "provider": "gemini-sdk-snake",
+  "variant": "alter-sig",
+  "turn1": {
+    "parts": [
+      {
+        "thought": true,
+        "text": "Snake wire profile check — می‌خواهم 🧪"
+      },
+      {
+        "text": "",
+        "thought_signature": "syn_sig_GEMINI_SNAKE_001"
+      },
+      {
+        "function_call": {
+          "name": "lookup_weather",
+          "args": {
+            "city": "London"
+          }
+        },
+        "thought_signature": "syn_sig_GEMINI_SNAKE_FC_001"
+      },
+      {
+        "function_call": {
+          "name": "lookup_time",
+          "args": {
+            "city": "Tehran",
+            "note": "می‌خواهم"
+          }
+        }
+      }
+    ]
+  },
+  "turn2Request": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Check weather in London and time in Tehran."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "thought": true,
+            "text": "Snake wire profile check — می‌خواهم 🧪"
+          },
+          {
+            "text": "",
+            "thought_signature": "syn_sig_GEMINI_SNAKE_TAMPERED"
+          },
+          {
+            "function_call": {
+              "name": "lookup_weather",
+              "args": {
+                "city": "London"
+              }
+            },
+            "thought_signature": "syn_sig_GEMINI_SNAKE_FC_001"
+          },
+          {
+            "function_call": {
+              "name": "lookup_time",
+              "args": {
+                "city": "Tehran",
+                "note": "می‌خواهم"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "function_response": {
+              "name": "lookup_weather",
+              "response": {
+                "tempC": 14
+              }
+            }
+          },
+          {
+            "function_response": {
+              "name": "lookup_time",
+              "response": {
+                "time": "20:30"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

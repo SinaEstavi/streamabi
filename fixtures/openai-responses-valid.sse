@@ -1,0 +1,45 @@
+: {"synthetic": true}
+: fixture: openai-responses-valid
+
+event: response.created
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_synth_001","model":"o-synth-2026","status":"in_progress"}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"id":"rs_synth_001","type":"reasoning","summary":[]}}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":2,"output_index":0,"item":{"id":"rs_synth_001","type":"reasoning","encrypted_content":"syn_enc_OPENAI_001","summary":[{"type":"summary_text","text":"Synthetic reasoning summary"}]}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":3,"output_index":1,"item":{"id":"fc_synth_001","type":"function_call","call_id":"call_synth_001","name":"lookup_weather","arguments":""}}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":4,"output_index":1,"item_id":"fc_synth_001","delta":"{\"city\":\"London\","}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":5,"output_index":1,"item_id":"fc_synth_001","delta":"\"note\":\"می‌خواهم 🔍\"}"}
+
+event: response.function_call_arguments.done
+data: {"type":"response.function_call_arguments.done","sequence_number":6,"output_index":1,"item_id":"fc_synth_001","arguments":"{\"city\":\"London\",\"note\":\"می‌خواهم 🔍\"}"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":7,"output_index":1,"item":{"id":"fc_synth_001","type":"function_call","call_id":"call_synth_001","name":"lookup_weather","arguments":"{\"city\":\"London\",\"note\":\"می‌خواهم 🔍\"}"}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":8,"output_index":2,"item":{"id":"msg_synth_001","type":"message","role":"assistant","content":[]}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":9,"output_index":2,"content_index":0,"delta":"می‌خواهم "}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":10,"output_index":2,"content_index":0,"delta":"forecast ready ✅"}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","sequence_number":11,"output_index":2,"content_index":0,"text":"می‌خواهم forecast ready ✅"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":12,"output_index":2,"item":{"id":"msg_synth_001","type":"message","role":"assistant","content":[{"type":"output_text","text":"می‌خواهم forecast ready ✅"}]}}
+
+event: response.completed
+data: {"type":"response.completed","sequence_number":13,"response":{"id":"resp_synth_001","status":"completed"}}
+
