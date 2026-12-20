@@ -32,14 +32,24 @@ node dist/cli.js --help
 
 Use `-` for stdin. The two inputs to a history check cannot both use stdin. Add `--json` for machine output. Exit 0 means pass, 1 means violation or mismatch, 2 means usage, IO, JSON parse, size or budget error. Invalid nested tool JSON is a provider violation. `--decoder buggy` selects the bundled negative control. The CLI accepts no module paths.
 
-| Provider | Stream checks | Turn-2 input |
+| Provider | Stream checks | History checked |
 | --- | --- | --- |
-| `anthropic` | Message and block lifecycle, thinking and signature deltas, redacted data, text, citations and tool input | Last assistant in `messages`, or an assistant message. Preserve blocks and order before tool use. |
-| `openai-responses` | Sequence, item pairing, identity, text and argument completion, JSON arguments, encrypted content | `input` or `output` items. Preserve reasoning IDs, opaque strings and adjacency to the following call. |
-| `gemini` | `--profile gemini-rest` (default) or `gemini-sdk-snake`. Keep each candidate's parts, including signed empty text. Only the first call in a consecutive parallel group carries a signature. | Model `contents` or assembled `candidates`. A separate group starts after a non-call part. |
+| `anthropic` | Message and block lifecycle, thinking and signature deltas, redacted data, text, citations and JSON object tool inputs | Last assistant in `messages`, or an assistant message. Preserve blocks and their order. |
+| `openai-responses` | Sequence, item pairing, identity, text and argument completion, JSON arguments, encrypted content | Last assistant segment of `input` or `output`. Preserve reasoning IDs, opaque strings and adjacency to the following call. |
+| `gemini` | `--profile gemini-rest` (default) or `gemini-sdk-snake`. Keep each candidate's parts, including signed empty text. Only the first call in a consecutive parallel group carries a signature. | Last `role: "model"` entry in `contents`, or all assembled `candidates`. A non-call part ends a parallel group. |
 | `generic` | SSE framing and one JSON value per dispatched event. A bare `[DONE]` fails JSON parsing. | No history check |
 
-Provide `--stream` for a replay comparison. Bundled history files also carry an embedded `turn1` baseline and a `turn2Request`. A supplied stream takes precedence. Without either baseline, only structural checks are possible and `compared` is false. A Responses terminal status of failed or incomplete can still end a well-formed stream.
+For multi-turn history, supply the stream that produced the **last assistant turn** with `--stream`. Responses skips trailing user messages and `function_call_output` items, then looks back to the preceding user message or tool output. In `[user, reasoning1, call1, output1, reasoning2, call2, output2]`, only `reasoning2` and `call2` are compared. A user message between reasoning and its call breaks adjacency.
+
+Bundled history files also carry an embedded `turn1` baseline and a `turn2Request`. A supplied stream takes precedence. Without either baseline, only structural checks are possible and `compared` is false. A Responses terminal status of failed or incomplete can still end a well-formed stream.
+
+### Hosted tools and media
+
+The verifier treats these payloads as opaque. It never executes code or fetches media.
+
+- Anthropic keeps `*_tool_result` blocks such as `web_search_tool_result` in order and compares their full JSON values on replay.
+- Responses accepts `response.<family>.*` progress events for `web_search_call`, `file_search_call`, `code_interpreter_call`, `mcp_call`, `mcp_list_tools` and `image_generation_call`. Sequence and terminal checks still apply. The assembled turn retains the paired output items.
+- Gemini keeps `executableCode`, `codeExecutionResult`, `inlineData` and `fileData` in candidate order. Thought, signature and profile checks still apply.
 
 ## Use your own decoder
 
@@ -78,10 +88,10 @@ Schedules are `single`, `1byte`, `mid-utf8`, `mid-crlf`, `boundaries`, `single-c
 
 | Limit | Default |
 | --- | --- |
-| Cases / time | 2,000 / 5,000 ms |
+| Cases / time | 2,048 (`DEFAULT_MAX_CASES`) / 5,000 ms |
 | Fuzz input / aggregate replay | 64 KiB / 16 MiB, including baseline repeats and shrinking |
 | Verify input / event / count | 4 MiB / 1 MiB / 10,000 |
-| Exhaustive | At most 12 bytes. For 12 bytes set `--max-cases 2048`. Insufficient capacity or a larger input gives exit 2. |
+| Exhaustive | All 2,048 partitions of a 12-byte input fit by default. Larger inputs or insufficient capacity give exit 2. |
 
 Strict EOF discards a pending event without the terminating blank line. Inspect `trailingDiscarded` and `eofMode`. Use `--lenient-eof` to flush instead, or `--strict-utf8` to reject malformed UTF-8. The decoder strips one initial BOM. IDs and valid retries persist. Very large digit-only retries are retained as strings to avoid rounding.
 

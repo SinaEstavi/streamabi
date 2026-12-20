@@ -1,6 +1,6 @@
 {
   "name": "streamabi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency WHATWG SSE reference decoder, multi-provider LLM reasoning-signature and turn-history verifier, and deterministic chunk-invariance fuzzer.",
   "type": "module",
   "license": "MIT",

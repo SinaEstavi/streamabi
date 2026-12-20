@@ -1,10 +1,10 @@
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 export const DEFAULT_MAX_FUZZ_BYTES = 64 * 1024;
 export const DEFAULT_MAX_VERIFY_BYTES = 4 * 1024 * 1024;
 export const DEFAULT_MAX_EVENT_BYTES = 1024 * 1024;
 export const DEFAULT_MAX_EVENTS = 10_000;
 export const DEFAULT_MAX_AGGREGATE_REPLAY_BYTES = 16 * 1024 * 1024;
-export const DEFAULT_MAX_CASES = 2_000;
+export const DEFAULT_MAX_CASES = 2_048;
 export const DEFAULT_TIME_BUDGET_MS = 5_000;
 export const MAX_EXHAUSTIVE_BYTES = 12;
 export const MAX_ALLOWED_CASES = 2048;

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite streamabi when using it in your work."
 title: "streamabi"
 type: software
-version: "0.1.0"
+version: "0.1.1"
 authors:
   - family-names: Estavi
     given-names: Sina

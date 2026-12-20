@@ -1,6 +1,8 @@
+import { isHostedResult } from "./anthropic.js";
 import { canonicalJson, record, sha256Prefix8 } from "./canonical.js";
 import { checkParts, signatureKey } from "./gemini.js";
 import { assembleTurn, baseReport, failure, type Report, type VerifyOptions } from "./providers.js";
+import { isHostedTool } from "./responses.js";
 import { array, nonempty, obj, parseJson, requireRule } from "./rules.js";
 import { decodeSse, type SSEStatus } from "./sse.js";
 import { DEFAULT_MAX_VERIFY_BYTES, limit, type GeminiProfile, type Input, type JsonObject, type Provider } from "./types.js";
@@ -24,15 +26,22 @@ function assistant(history: unknown) {
 
 function openai(history: unknown) {
   const items = array(Array.isArray(history) ? history : obj(history).input ?? obj(history).output);
-  const first = items.findIndex(v => record(v) && (v.type === "reasoning" ||
-    v.type === "function_call" || (v.type === "message" && v.role === "assistant")));
-  requireRule(first >= 0, "MISSING_ASSISTANT");
-  let end = items.length;
-  while (end > first) {
-    const tail = obj(items[end - 1]);
-    if (tail.type !== "function_call_output" && tail.role !== "user") break;
-    end--;
+  // Skip trailing inputs, then stop at the preceding turn boundary.
+  let first = -1, end = items.length;
+  for (let i = end - 1; i >= 0; i--) {
+    const item = obj(items[i]);
+    if (item.type === "function_call_output" || item.role === "user") {
+      if (i === end - 1) { end--; continue; }
+      // A user message cannot separate reasoning from its call.
+      const prior = items[i - 1];
+      if (item.role === "user" && record(prior) && prior.type === "reasoning")
+        requireRule(obj(items[i + 1]).type !== "function_call", "BLOCK_ORDER_DRIFT");
+      break;
+    }
+    if (item.type === "reasoning" || item.type === "function_call" || isHostedTool(item.type) ||
+      (item.type === "message" && item.role === "assistant")) first = i;
   }
+  requireRule(first >= 0, "MISSING_ASSISTANT");
   return items.slice(first, end);
 }
 
@@ -44,9 +53,9 @@ function parts(history: unknown) {
     });
   }
   const contents = Array.isArray(history) ? history : obj(history).contents ?? [history];
-  const models = array(contents).filter(v => record(v) && v.role === "model");
-  requireRule(models.length, "MISSING_ASSISTANT");
-  return models.map((m, index) => ({ index, ...model(obj(m)) }));
+  const last = array(contents).findLast(v => record(v) && v.role === "model");
+  requireRule(last, "MISSING_ASSISTANT");
+  return [{ index: 0, ...model(obj(last)) }];
 }
 function model(content: JsonObject) {
   requireRule(content.role === "model", "INVALID_ROLE");
@@ -114,8 +123,9 @@ function checkHistory(history: unknown, provider: ReplayProvider, profile: Gemin
         if (b.type === "thinking") requireRule(typeof b.thinking === "string", "INVALID_SHAPE", i);
       } else if (b.type === "tool_use" || b.type === "server_tool_use") {
         tool = true;
-        requireRule("input" in b, "INVALID_TOOL_JSON", i);
-      } else requireRule(b.type === "text" && typeof b.text === "string", "INVALID_SHAPE", i);
+        requireRule(record(b.input), "INVALID_TOOL_JSON", i);
+      } else requireRule(isHostedResult(b.type) ||
+        (b.type === "text" && typeof b.text === "string"), "INVALID_SHAPE", i);
     } else {
       nonempty(b.id, "ITEM_IDENTITY");
       if (b.type === "reasoning") {
