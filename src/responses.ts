@@ -1,6 +1,14 @@
 import { array, index, nonempty, obj, parseJson, requireRule, str, type Assembler } from "./rules.js";
 import type { JsonObject } from "./types.js";
 
+const hostedTools = new Set([
+  "web_search_call", "file_search_call", "code_interpreter_call",
+  "mcp_call", "mcp_list_tools", "image_generation_call",
+]);
+export function isHostedTool(type: unknown) {
+  return typeof type === "string" && hostedTools.has(type);
+}
+
 interface Field { fragments: string[]; done?: string }
 interface Item {
   added: JsonObject;
@@ -73,6 +81,9 @@ export function responses(): Assembler {
         return;
       }
       if (type === "response.in_progress" || type === "response.queued") return;
+      // Hosted progress frames are opaque. Their output items still pair below.
+      const [prefix, family, phase] = type.split(".", 3);
+      if (prefix === "response" && isHostedTool(family) && phase) return;
       const i = index(e.output_index);
       if (type === "response.output_item.added") {
         const added = obj(e.item);

@@ -25,7 +25,8 @@ export function checkParts(parts: unknown[], profile: GeminiProfile) {
       if ("args" in fn) requireRule(typeof fn.args === "object" && fn.args !== null &&
         !Array.isArray(fn.args), "INVALID_TOOL_JSON", i);
       requireRule(inCalls ? !signed : signed, inCalls ? "SIGNATURE_PLACEMENT" : "OPAQUE_FIELD_LOST", i);
-    } else requireRule("text" in p || signed, "UNSUPPORTED_PART", i);
+    } else requireRule("text" in p || signed || "executableCode" in p || "codeExecutionResult" in p ||
+      "inlineData" in p || "fileData" in p, "UNSUPPORTED_PART", i);
     inCalls = call;
   });
 }

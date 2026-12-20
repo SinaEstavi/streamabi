@@ -7,7 +7,7 @@ import {
 } from "../dist/index.js";
 
 const events = f => decodeSse(f.sse).events.map(e=>JSON.parse(e.data));
-const wire = frames => frames.map(f=>"data: "+JSON.stringify(f)+"\n\n").join("");
+const wire = frames => ': {"synthetic":true}\n\n'+frames.map(f=>"data: "+JSON.stringify(f)+"\n\n").join("");
 const check = (f,e) => verifySSE(wire(e), f.provider, f);
 const replay = (f,history) => verifyHistory(history,f.provider,{...f,stream:f.sse});
 for(const [name,f] of Object.entries(SYNTHETIC_FIXTURES)) {
@@ -61,7 +61,77 @@ test("Anthropic citations, server tool, empty input and truncated tool JSON",()=
   list.findLast(e=>e.delta?.type==="input_json_delta").delta.partial_json="{";
   assert.equal(check(a,list).code,"INVALID_TOOL_JSON");
 });
+test("Anthropic server tool results survive assembly and exact replay",()=>{
+  const list=events(a);
+  const tool=list.find(e=>e.content_block?.type==="tool_use").content_block;
+  Object.assign(tool,{type:"server_tool_use",name:"web_search",id:"srvtoolu_synth_1"});
+  const deltas=list.filter(e=>e.delta?.type==="input_json_delta");
+  deltas[0].delta.partial_json='{"query":';
+  deltas[1].delta.partial_json='"synthetic"}';
+  const result={type:"web_search_tool_result",tool_use_id:tool.id,content:[
+    {type:"web_search_result",url:"https://example.invalid/",title:"Synthetic",encrypted_content:"syn_enc_search"},
+  ]};
+  list.splice(-2,0,{type:"content_block_start",index:4,content_block:result},{type:"content_block_stop",index:4});
+  list.at(-2).delta.stop_reason="end_turn";
+  const stream=wire(list);
+  const report=verifySSE(stream,a);
+  assert.equal(report.code,"PASS");
+  assert.doesNotMatch(JSON.stringify(report),/syn_enc_search|example\.invalid/);
+  const turn=assembleTurn("anthropic",decodeSse(stream).events);
+  assert.deepEqual(turn.content.at(-1),result);
+  const history={synthetic:true,messages:[turn]};
+  assert.equal(verifyHistory(history,a).code,"PASS");
+  assert.equal(verifyHistory(history,"anthropic",{stream}).code,"PASS");
+  turn.content.at(-1).content[0].title+="x";
+  assert.equal(verifyHistory(history,"anthropic",{stream}).code,"BLOCK_ORDER_DRIFT");
+  for(const type of ["code_execution_tool_result","mcp_tool_result","bash_code_execution_tool_result"]){
+    result.type=type;
+    assert.equal(check(a,list).code,"PASS");
+  }
+  result.type="unknown_block";
+  assert.equal(check(a,list).code,"UNSUPPORTED_BLOCK");
+});
+test("Anthropic tool JSON must be an object for client and server calls",()=>{
+  for(const type of ["tool_use","server_tool_use"]) for(const input of [5,[],"x",null,true]){
+    const list=events(a);
+    list.find(e=>e.content_block?.type==="tool_use").content_block.type=type;
+    const deltas=list.filter(e=>e.delta?.type==="input_json_delta");
+    deltas[0].delta.partial_json=JSON.stringify(input);
+    deltas[1].delta.partial_json="";
+    assert.equal(check(a,list).code,"INVALID_TOOL_JSON");
+    list.find(e=>e.content_block?.type===type).content_block.input=input;
+    assert.equal(check(a,list.filter(e=>!deltas.includes(e))).code,"INVALID_TOOL_JSON");
+    const history=structuredClone(a.history.turn2Request);
+    Object.assign(history.messages[1].content.at(-1),{type,input});
+    assert.equal(verifyHistory(history,a).code,"INVALID_TOOL_JSON");
+  }
+});
 const o=SYNTHETIC_FIXTURES["openai-responses"];
+test("Responses hosted calls preserve output and enforce sequence, pairing and terminal rules",()=>{
+  for(const type of ["web_search_call","file_search_call","code_interpreter_call","mcp_call","mcp_list_tools","image_generation_call"]){
+    const added={type,id:"tool_synth_1",status:"in_progress"};
+    const done={...added,status:"completed"};
+    if(type==="web_search_call") done.action={type:"search",query:"synthetic"};
+    const list=[
+      {type:"response.created",response:{id:"resp_synth_1"}},
+      {type:"response.output_item.added",output_index:0,item:added},
+      {type:"response."+type+".in_progress",output_index:0,item_id:added.id},
+      {type:"response."+type+".completed",output_index:0,item_id:added.id},
+      {type:"response.output_item.done",output_index:0,item:done},
+      {type:"response.completed",response:{id:"resp_synth_1",output:[done]}},
+    ].map((e,sequence_number)=>({...e,sequence_number}));
+    const report=check(o,list);
+    assert.equal(report.code,"PASS");
+    assert.doesNotMatch(JSON.stringify(report),/tool_synth_1|synthetic/);
+    assert.deepEqual(assembleTurn(o.provider,list).output,[done]);
+    assert.equal(verifyHistory({synthetic:true,input:[done]},o.provider,{stream:wire(list)}).code,"PASS");
+    assert.equal(check(o,[...list,{...list[3],sequence_number:6}]).code,"LIFECYCLE");
+    assert.equal(check(o,list.filter((_,i)=>i!==4)).code,"UNPAIRED_ITEM");
+    assert.equal(check(o,list.slice(0,-1)).code,"INCOMPLETE_STREAM");
+    list[3].sequence_number=2;
+    assert.equal(check(o,list).code,"SEQUENCE_ORDER");
+  }
+});
 test("Responses sequence, terminals, pairing, identity and arguments",()=>{
   for(const terminal of ["failed","incomplete","completed"]) {
     const l=events(o);
@@ -90,6 +160,43 @@ test("Responses preserves identity and adjacency, even around unrelated items",(
   h.input[r].id=h.input[r].id.slice(0,-1);
   h.input.splice(r+1,0,{role:"user",content:"synthetic"});
   assert.equal(replay(o,h).code,"BLOCK_ORDER_DRIFT");
+  assert.equal(verifyHistory(h,o).code,"BLOCK_ORDER_DRIFT");
+});
+test("Responses selects the final reasoning/call pair across tool and user boundaries",()=>{
+  const [user,rs,fc,,out]=o.history.turn2Request.input;
+  const prior=[user,{...rs,id:"rs_synth_prior"},{...fc,id:"fc_synth_prior",call_id:"call_synth_prior"},
+    {...out,call_id:"call_synth_prior"}];
+  const stream=wire(events(o).filter(e=>e.output_index!==2));
+  for(const prefix of [prior,[user,{type:"message",role:"assistant",id:"msg_synth_prior"},user]]){
+    const h={synthetic:true,input:[...prefix,rs,fc,out]};
+    assert.equal(verifyHistory(h,o).code,"PASS");
+    assert.equal(verifyHistory(h,o.provider,{stream}).code,"PASS");
+  }
+});
+test("Gemini preserves code and media in order while checking thought and signature fields",()=>{
+  const f=SYNTHETIC_FIXTURES["gemini-rest"];
+  const parts=[
+    {executableCode:{language:"PYTHON",code:"print(1)"}},
+    {codeExecutionResult:{outcome:"OUTCOME_OK",output:"1"}},
+    {inlineData:{mimeType:"text/plain",data:"c3ludGhldGlj"}},
+    {fileData:{mimeType:"text/plain",fileUri:"gs://synthetic/fixture.txt"},thoughtSignature:"syn_sig_file"},
+  ];
+  const list=events(f);
+  list[0].candidates[0].content.parts.push(...parts);
+  const report=check(f,list);
+  assert.equal(report.code,"PASS");
+  assert.doesNotMatch(JSON.stringify(report),/syn_sig_file|c3ludGhldGlj/);
+  const turn=assembleTurn(f.provider,list,f);
+  const content=turn.candidates[0].content;
+  assert.deepEqual(content.parts.slice(1,5),parts);
+  assert.equal(verifyHistory({synthetic:true,contents:[content]},{...f,stream:wire(list)}).code,"PASS");
+  parts[0].thought="yes";
+  assert.equal(check(f,list).code,"INVALID_SHAPE");
+  delete parts[0].thought;
+  parts[3].thoughtSignature="";
+  assert.equal(check(f,list).code,"OPAQUE_FIELD_LOST");
+  parts[3].thought_signature="syn_sig_other";
+  assert.equal(check(f,list).code,"PROFILE_MISMATCH");
 });
 for(const profile of ["gemini-rest","gemini-sdk-snake"]){
   const f=SYNTHETIC_FIXTURES[profile];

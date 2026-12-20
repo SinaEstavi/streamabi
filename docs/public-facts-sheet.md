@@ -1,4 +1,4 @@
-# streamabi 0.1.0
+# streamabi 0.1.1
 
 Sina Estavi · MIT · Node.js ≥22.13.0 · ESM · TypeScript declarations · zero runtime dependencies
 

@@ -1,5 +1,10 @@
+import { record } from "./canonical.js";
 import { array, index, nonempty, obj, parseJson, requireRule, str, type Assembler } from "./rules.js";
 import type { JsonObject } from "./types.js";
+
+export function isHostedResult(type: unknown) {
+  return typeof type === "string" && /^[a-z0-9_]+_tool_result$/.test(type);
+}
 
 export function anthropic(): Assembler {
   const content: JsonObject[] = [];
@@ -45,7 +50,7 @@ export function anthropic(): Assembler {
               if (block.citations != null) block.citations = [...array(block.citations)];
               break;
             case "server_tool_use": case "tool_use": partial = []; break;
-            default: requireRule(false, "UNSUPPORTED_BLOCK");
+            default: requireRule(isHostedResult(block.type), "UNSUPPORTED_BLOCK");
           }
           break;
         }
@@ -70,8 +75,11 @@ export function anthropic(): Assembler {
         case "content_block_stop": {
           const b = active(e.index);
           if (b.type === "thinking") requireRule(b.signature, "OPAQUE_FIELD_LOST", content.length, "$.signature");
-          if (b.type === "tool_use" || b.type === "server_tool_use")
-            b.input = partial.length ? parseJson(partial.join(""), "INVALID_TOOL_JSON") : {};
+          if (b.type === "tool_use" || b.type === "server_tool_use") {
+            if (partial.length) b.input = parseJson(partial.join(""), "INVALID_TOOL_JSON");
+            else if (!("input" in b)) b.input = {};
+            requireRule(record(b.input), "INVALID_TOOL_JSON", content.length);
+          }
           content.push(b);
           block = undefined;
           break;

@@ -11,6 +11,10 @@ const cli=(args,input="",flags=[])=>spawnSync(process.execPath,[...flags,"dist/c
 });
 const canary="CANARY_DO_NOT_ECHO_82367";
 const secret = "sk-ant-"+canary;
+const historyCases=[
+  ["valid","PASS"],["drop-sig","OPAQUE_FIELD_LOST"],
+  ["alter-sig","SIGNATURE_MUTATED"],["reorder-blocks","BLOCK_ORDER_DRIFT"],
+];
 function run(args,input,status,code) {
   for(const json of [false,true]){
     const r=cli(json ? [...args,"--json"] : args,input);
@@ -51,7 +55,7 @@ test("payload and signature canaries on success, malformed wire, UTF-8, lifecycl
 });
 test("history failures and chunk counterexamples never leak on either channel",()=>{
   const args=["verify-history","-","--provider","anthropic","--stream","fixtures/anthropic-valid.sse"];
-  for(const [variant,code] of [["valid","PASS"],["drop-sig","OPAQUE_FIELD_LOST"],["alter-sig","SIGNATURE_MUTATED"],["reorder-blocks","BLOCK_ORDER_DRIFT"]]){
+  for(const [variant,code] of historyCases){
     const h=JSON.parse(readFileSync("fixtures/anthropic-history-"+variant+".json"));
     h.canary=secret;
     if(variant==="alter-sig")h.turn2Request.messages[1].content[0].signature=secret;
@@ -66,6 +70,29 @@ test("CLI distinguishes a decoder throw from a malformed baseline",()=>{
   // A colonless data field is six bytes with the blank line. This hits
   // maxEvents before maxFuzzInputBytes and raises inside the reference push.
   run(args,":"+secret+"\n"+"data\n\n".repeat(10001),1,"DECODER_THROW");
+});
+for(const name of ["openai-responses","gemini-rest","gemini-sdk-snake"]){
+  test(name+" Turn-3 history checks the last turn standalone and with --stream",()=>{
+    const f=SYNTHETIC_FIXTURES[name];
+    const args=["verify-history","-","--provider",f.provider];
+    if(f.profile) args.push("--profile",f.profile);
+    for(const [variant,code] of historyCases){
+      const h=JSON.parse(readFileSync("fixtures/"+name+"-history-"+variant+".json")).turn2Request;
+      if(h.input) h.input.splice(1,0,
+        {type:"reasoning",id:"rs_synth_prior",encrypted_content:"syn_enc_prior"},
+        {type:"function_call",id:"fc_synth_prior",call_id:"call_synth_prior",name:"prior",arguments:"{}"},
+        {type:"function_call_output",call_id:"call_synth_prior",output:"ok"});
+      else h.contents.unshift({role:"user",parts:[{text:"synthetic"}]},{role:"model",parts:[{text:"prior"}]});
+      const input=JSON.stringify({synthetic:true,...h});
+      if(variant==="valid") run(args,input,0,"PASS");
+      run([...args,"--stream","fixtures/"+name+"-valid.sse"],input,variant==="valid"?0:1,code);
+    }
+  });
+}
+test("12-byte exhaustive CLI runs all partitions with the default case limit",()=>{
+  const result=cli(["fuzz","-","--provider","generic","--mode","exhaustive","--json"],"data: 1234\n\n");
+  assert.equal(result.status,0);
+  assert.equal(JSON.parse(result.stdout).cases,2048);
 });
 test("bundled profiles, help, version and stdin EOF modes",()=>{
   for(const [name,f] of Object.entries(SYNTHETIC_FIXTURES)){
