@@ -101,4 +101,16 @@ Reports suppress payloads by default. Eight hex digits of SHA-256 are diagnostic
 
 All fixtures are synthetic. No API calls, telemetry, live API guarantee, cryptographic signature verification or automatic repairs. See [claims and limits](docs/claims.md) and [agent instructions](SKILL.md).
 
-by Sina Estavi · sinaestavi.com
+---
+
+## Companion Lab, Browser Tool & Podcast
+
+![streamabi architecture blueprint](docs/architecture-blueprint.webp)
+
+- **7-Asset Learning Hub (video explainer, 13-slide deck, quiz, flashcards & study guide):** [sinaestavi.com/lab/streamabi/](https://sinaestavi.com/lab/streamabi/)
+- **Zero-Backend Browser Tool (WHATWG SSE chunk & Turn-2 verifier, strict `connect-src 'none'`):** [sinaestavi.com/lab/tools/sse-chunk-visualizer/](https://sinaestavi.com/lab/tools/sse-chunk-visualizer/)
+- **Engineering Monograph (Paper #15):** [English](https://sinaestavi.com/lab/research/sse-chunk-invariance-and-reasoning-signatures/) · [Persian (فارسی)](https://sinaestavi.com/lab/fa/research/sse-chunk-invariance-and-reasoning-signatures/)
+- **Podcast Deep Dive:** [English Episode #10](https://sinaestavi.com/podcast/sse-chunk-invariance-and-reasoning-signatures/)
+- **Standalone Agent Skill:** [sinaestavi.com/lab/skills/streamabi.md](https://sinaestavi.com/lab/skills/streamabi.md)
+
+*by Sina Estavi · [sinaestavi.com](https://sinaestavi.com/)*
